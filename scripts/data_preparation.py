@@ -98,10 +98,19 @@ def create_splits(df: pd.DataFrame):
     #     labels must line up with the rows being split.
     #   - Don't reset the index. Part A's checks (and the credit subsets) use the index
     #     labels to prove no row is in two splits.
-    raise NotImplementedError(
-        "Part A: implement create_splits() in scripts/data_preparation.py "
-        "(pytest tests/test_data_preparation.py -q)"
+    train_full, test = train_test_split(
+        df, 
+        test_size=0.20, stratify=df["intent"], 
+        random_state=RANDOM_SEED
     )
+    train, val = train_test_split(
+        train_full,
+        test_size=0.10,
+        stratify=train_full["intent"],
+        random_state=RANDOM_SEED,
+    )
+    log.info(f"Splits: train={len(train)}, val={len(val)}, test={len(test)}")
+    return train, val, test
 
 
 # 3. Credit subset extraction
@@ -145,10 +154,21 @@ def extract_credit_subsets(train: pd.DataFrame, val: pd.DataFrame, test: pd.Data
     #   - Most rows of banking.csv have no credit data at all (the columns are NaN), and
     #     some loan rows are incomplete too. Only complete rows can train the MLP.
     #   - Keep the index: the tests check every credit row comes from its own split.
-    raise NotImplementedError(
-        "Part A: implement extract_credit_subsets() in scripts/data_preparation.py "
-        "(pytest tests/test_data_preparation.py -q)"
+    credit_cols = ["instruction"] + CREDIT_FEATURES + [CREDIT_TARGET]
+
+    def _credit_rows(split: pd.DataFrame) -> pd.DataFrame:
+        loans = split.loc[split["intent"] == "apply_for_loan", credit_cols]
+        return loans.dropna(subset=CREDIT_FEATURES + [CREDIT_TARGET])
+
+    credit_train, credit_val, credit_test = (
+        _credit_rows(split) for split in (train, val, test)
     )
+    log.info(
+        f"Credit subsets: train={len(credit_train)}, val={len(credit_val)}, "
+        f"test={len(credit_test)}"
+    )
+    log.info(f"Default rate in credit_train: {credit_train[CREDIT_TARGET].mean():.3f}")
+    return credit_train, credit_val, credit_test
 
 
 # 4. Evaluation sample
@@ -189,10 +209,10 @@ def stratified_sample(df: pd.DataFrame, n_per_intent: int = 2, seed: int = RANDO
     # Take into account that:
     #   - Without random_state the sample changes on every call, and the template, base
     #     and LoRA rows of Part D would no longer be the same queries.
-    raise NotImplementedError(
-        "Part A: implement stratified_sample() in scripts/data_preparation.py "
-        "(pytest tests/test_data_preparation.py -q)"
+    sample = df.groupby("intent", group_keys=False).sample(
+        n=n_per_intent, random_state=seed
     )
+    return sample.sort_values(["intent"], kind="stable").reset_index(drop=True)
 
 
 # 5. Verify splits

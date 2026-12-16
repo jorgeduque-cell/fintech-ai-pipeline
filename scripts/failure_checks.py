@@ -44,6 +44,31 @@ log = setup_logging("failure_checks")
 
 
 #  2. Invented contact data
+CONTACT_PATTERN = re.compile(
+    r"""
+    [\w.+-]+@[\w-]+(?:\.[\w-]+)+                              # email
+    | (?:https?://|www\.)[^\s<>"')\]]*[^\s<>"')\].,;:!?]      # URL, no final punctuation
+    | \b[\w-]+(?:\.[\w-]+)*\.(?:com|org|net)\b(?:/[\w./-]*\w)?  # bare domain
+    | (?<![\w$€£.,])\+?\(?\d[\d ()-]{6,}\d(?![.,]?\d)         # phone or card number
+    | (?<![\w$€£.,])(?:\+?\d{1,3}\.)?\d{3}\.\d{3}\.\d{4}(?!\d)  # phone with dots
+    """,
+    re.IGNORECASE | re.VERBOSE,
+)
+MIN_CONTACT_DIGITS = 10
+# Two dates in a row ("2024-01-15 - 2024-02-20") have as many digits as a phone
+DATE_PATTERN = re.compile(
+    r"\b(?:(?:19|20)\d{2}-\d{1,2}-\d{1,2}|\d{1,2}-\d{1,2}-(?:19|20)\d{2})\b"
+)
+
+
+def _is_short_number(match):
+    """True for a number match that, without its dates, is too short to be a contact."""
+    if not re.fullmatch(r"[\d +().-]+", match):
+        return False
+    digits = re.sub(r"\D", "", DATE_PATTERN.sub("", match))
+    return len(digits) < MIN_CONTACT_DIGITS
+
+
 def invented_contacts(text):
     """
     Concrete phone numbers, emails, URLs or card numbers: they should be {{placeholders}}.
@@ -88,10 +113,8 @@ def invented_contacts(text):
     #     and dots run must not read as a phone number.
     #   - Run your function over the val references (the test does): it should flag
     #     almost none of them.
-    raise NotImplementedError(
-        "Part D: implement invented_contacts() in scripts/failure_checks.py "
-        "(pytest tests/test_failure_checks.py -q)"
-    )
+    found = (m.group() for m in CONTACT_PATTERN.finditer(_text(text)))
+    return [m for m in found if "{{" not in m and not _is_short_number(m)]
 
 
 #  3. Change of alphabet
@@ -125,9 +148,9 @@ def script_change(text):
     # 2. return sorted({ch for ch in letters if not unicodedata.name(ch, "").startswith("LATIN")})
     # Take into account that:
     #   - A check like ch.isascii() would flag every accented letter.
-    raise NotImplementedError(
-        "Part D: implement script_change() in scripts/failure_checks.py "
-        "(pytest tests/test_failure_checks.py -q)"
+    letters = [ch for ch in _text(text) if unicodedata.category(ch).startswith("L")]
+    return sorted(
+        {ch for ch in letters if not unicodedata.name(ch, "").startswith("LATIN")}
     )
 
 
@@ -171,10 +194,9 @@ def repetitions(text, n=8, min_repeats=3):
     # Take into account that:
     #   - A reply shorter than n words has no n-grams: range() is empty, the Counter too,
     #     and the answer is [].
-    raise NotImplementedError(
-        "Part D: implement repetitions() in scripts/failure_checks.py "
-        "(pytest tests/test_failure_checks.py -q)"
-    )
+    words = re.findall(r"\w+", _text(text).lower())
+    grams = Counter(" ".join(words[i : i + n]) for i in range(len(words) - n + 1))
+    return [g for g, k in grams.most_common(1) if k >= min_repeats]
 
 
 #  5. Answer to the wrong intent
@@ -229,10 +251,13 @@ class IntentCentroids:
         #   - X is sparse and .mean(axis=0) returns a numpy matrix; np.asarray turns it
         #     into an array so vstack and the products in similarities behave.
         #   - Return self, so IntentCentroids().fit(...) can be assigned in one line.
-        raise NotImplementedError(
-            "Part D: implement IntentCentroids.fit() in scripts/failure_checks.py "
-            "(pytest tests/test_failure_checks.py -q)"
-        )
+        self.vectorizer = TfidfVectorizer(ngram_range=(1, 2))
+        X = self.vectorizer.fit_transform([_text(r) for r in responses])
+        intents = np.asarray(intents)
+        self.intents = np.unique(intents)
+        means = [np.asarray(X[intents == i].mean(axis=0)) for i in self.intents]
+        self.centroids = normalize(np.vstack(means))
+        return self
 
     def similarities(self, texts):
         """
@@ -267,10 +292,8 @@ class IntentCentroids:
         # Take into account that:
         #   - transform, never fit_transform: refitting would change the vocabulary and
         #     the columns would no longer line up with the centroids.
-        raise NotImplementedError(
-            "Part D: implement IntentCentroids.similarities() in scripts/failure_checks.py "
-            "(pytest tests/test_failure_checks.py -q)"
-        )
+        X = normalize(self.vectorizer.transform([_text(t) for t in texts]))
+        return np.asarray(X @ self.centroids.T)
 
     def predict(self, texts):
         """Intent whose centroid is most similar to each text."""

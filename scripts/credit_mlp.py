@@ -102,9 +102,16 @@ class CreditMLP(nn.Module):
         #     and load_credit_model rebuilds the model with build_mlp before loading them.
         #   - No Sigmoid at the end. With BCEWithLogitsLoss, a sigmoid in the model would
         #     be applied twice.
-        raise NotImplementedError(
-            "Part B: implement CreditMLP.__init__() in scripts/credit_mlp.py "
-            "(pytest tests/test_credit_mlp.py -q)"
+        super().__init__()
+        self.input_dim = input_dim
+        self.net = nn.Sequential(
+            nn.Linear(input_dim, 128),
+            nn.ReLU(),
+            nn.Dropout(0.3),
+            nn.Linear(128, 64),
+            nn.ReLU(),
+            nn.Dropout(0.3),
+            nn.Linear(64, 1),
         )
 
     def forward(self, x):
@@ -126,10 +133,7 @@ class CreditMLP(nn.Module):
         #   - self.net returns (batch, 1). The loss compares against labels of shape
         #     (batch,), so squeeze the last dimension with .squeeze(-1). A plain
         #     .squeeze() would also drop the batch dimension of a batch of one.
-        raise NotImplementedError(
-            "Part B: implement CreditMLP.forward() in scripts/credit_mlp.py "
-            "(pytest tests/test_credit_mlp.py -q)"
-        )
+        return self.net(x).squeeze(-1)
 
 
 def build_mlp(input_dim):
@@ -203,10 +207,55 @@ def train_mlp(
     #   - Clone the state_dict. Without .clone() the saved "best" tensors are the live
     #     weights, and they keep changing after the best epoch.
     #   - Labels go to BCEWithLogitsLoss as float32, not int.
-    raise NotImplementedError(
-        "Part B: implement train_mlp() in scripts/credit_mlp.py "
-        "(pytest tests/test_credit_mlp.py -q)"
+    start = time.time()
+    torch.manual_seed(RANDOM_SEED)
+    model = build_mlp(X_train.shape[1])
+
+    n_pos = int((y_train == 1).sum())
+    n_neg = int((y_train == 0).sum())
+    pos_weight = torch.tensor(n_neg / n_pos, dtype=torch.float32)
+    loss_fn = nn.BCEWithLogitsLoss(pos_weight=pos_weight)
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
+
+    X_t = torch.as_tensor(X_train, dtype=torch.float32)
+    y_t = torch.as_tensor(y_train, dtype=torch.float32)
+    X_v = torch.as_tensor(X_val, dtype=torch.float32)
+    y_v = torch.as_tensor(y_val, dtype=torch.float32)
+
+    best_loss = float("inf")
+    best_state = None
+    best_epoch = 0
+    bad_epochs = 0
+    for epoch in range(1, epochs + 1):
+        model.train()
+        for idx in torch.randperm(len(X_t)).split(batch_size):
+            optimizer.zero_grad()
+            loss = loss_fn(model(X_t[idx]), y_t[idx])
+            loss.backward()
+            optimizer.step()
+
+        model.eval()
+        with torch.no_grad():
+            val_loss = loss_fn(model(X_v), y_v).item()
+
+        if val_loss < best_loss:
+            best_loss = val_loss
+            best_state = {k: v.clone() for k, v in model.state_dict().items()}
+            best_epoch = epoch
+            bad_epochs = 0
+        else:
+            bad_epochs += 1
+            if bad_epochs >= patience:
+                break
+
+    model.load_state_dict(best_state)
+    model.eval()
+    train_time = time.time() - start
+    log.info(
+        f"Trained {epoch} epochs in {train_time:.1f}s | "
+        f"best epoch {best_epoch}, val loss {best_loss:.4f}"
     )
+    return model, train_time
 
 
 #  Approval decision
@@ -251,10 +300,11 @@ def expected_cost(
     #   - Convert both inputs with np.asarray first: callers pass lists, Series and arrays.
     #   - y_pred 1 means *reject*. Mixing up which error is which gives the right cost
     #     only when the two costs are equal.
-    raise NotImplementedError(
-        "Part B: implement expected_cost() in scripts/credit_mlp.py "
-        "(pytest tests/test_credit_mlp.py -q)"
-    )
+    y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
+    approved_defaults = ((y_pred == 0) & (y_true == 1)).sum()
+    rejected_good = ((y_pred == 1) & (y_true == 0)).sum()
+    total = cost_approve_default * approved_defaults + cost_reject_good * rejected_good
+    return float(total / len(y_true))
 
 
 def choose_threshold(
@@ -304,10 +354,15 @@ def choose_threshold(
     #     other ratios (1:1, 1:4, 10:1) and expect the optimum for those.
     #   - Without the extra 1.0, "approve everyone" is never tried, and with no
     #     defaults in y_true the best threshold would still reject someone.
-    raise NotImplementedError(
-        "Part B: implement choose_threshold() in scripts/credit_mlp.py "
-        "(pytest tests/test_credit_mlp.py -q)"
-    )
+    y_proba = np.asarray(y_proba)
+    candidates = np.unique(np.append(y_proba, 1.0))
+    costs = [
+        expected_cost(
+            y_true, (y_proba >= t).astype(int), cost_approve_default, cost_reject_good
+        )
+        for t in candidates
+    ]
+    return float(candidates[int(np.argmin(costs))])
 
 
 #  Evaluation

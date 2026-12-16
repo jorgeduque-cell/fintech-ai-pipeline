@@ -89,6 +89,21 @@ def predict_intent(query: str):
 
 
 #  2. Credit Risk Classifier (Path 2: apply_for_loan)
+DEFAULT_LOAN_AMOUNT = 10_000.0
+AMOUNT_SCALES = {"": 1, "k": 1_000, "thousand": 1_000, "million": 1_000_000}
+# One pattern for both forms, so the first amount in the text wins whatever its form:
+# "20,000 dollars, paying $600 a month" asks for 20,000.
+AMOUNT_PATTERN = re.compile(
+    r"""
+    (?:\$|\busd)\s*(?P<after_sign>\d[\d,]*(?:\.\d{1,2})?)      # $8,000.00
+        (?:\s*(?P<scale_a>k|thousand|million)\b)?              # $15k
+    | (?<![\d.,])(?P<before_unit>\d[\d,]*(?:\.\d{1,2})?)       # 50000 dollars
+        (?:\s*(?P<scale_b>k|thousand|million))?\s*(?:dollars?\b|usd\b|\$)
+    """,
+    re.IGNORECASE | re.VERBOSE,
+)
+
+
 def extract_amount(text: str) -> float:
     """
     Extract dollar amount from query text, defaulting to $10,000.
@@ -128,10 +143,12 @@ def extract_amount(text: str) -> float:
     #   - Only the first amount counts: "borrow $20,000 over 36 months, paying $600" asks
     #     for $20,000.
     #   - Other numbers in the query (a term in months, a year) are not the amount.
-    raise NotImplementedError(
-        "Part E: implement extract_amount() in scripts/routing_and_eval.py "
-        "(pytest tests/test_routing.py -q)"
-    )
+    match = AMOUNT_PATTERN.search(text)
+    if match is None:
+        return DEFAULT_LOAN_AMOUNT
+    number = match["after_sign"] or match["before_unit"]
+    suffix = (match["scale_a"] or match["scale_b"] or "").lower()
+    return float(number.replace(",", "")) * AMOUNT_SCALES[suffix]
 
 
 def get_credit_db():
@@ -362,10 +379,54 @@ def route(query: str, threshold: float = CONFIDENCE_THRESHOLD) -> dict:
     #     names in this module: the tests replace them to avoid loading the models.
     #   - Keep the response wrappers exactly as in the table: the evaluation strips the
     #     agent wrapper to read Qwen's reply.
-    raise NotImplementedError(
-        "Part E: implement route() in scripts/routing_and_eval.py "
-        "(pytest tests/test_routing.py -q)"
-    )
+    intent, confidence = predict_intent(query)
+
+    if confidence < threshold or intent == "human_agent":
+        reason = (
+            "Intent is 'human_agent'."
+            if intent == "human_agent"
+            else f"Low confidence ({confidence:.1%})."
+        )
+        return {
+            "path": "human_handoff",
+            "intent": intent,
+            "confidence": confidence,
+            "destination": "customer_human_queue",
+            "response": (
+                "[Ticket added to Customer Service queue for manual review. "
+                f"Reason: {reason}]"
+            ),
+        }
+
+    if intent == "apply_for_loan":
+        credit = evaluate_credit(query)
+        recommendation = (
+            "APPROVE" if credit["approved"] else "REJECT (Manual Review Required)"
+        )
+        return {
+            "path": "credit_evaluation",
+            "intent": intent,
+            "confidence": confidence,
+            "destination": "financial_queue",
+            "loan_amount": credit["amount"],
+            "risk_score": credit["risk_score"],
+            "response": (
+                f"Applicant score: {credit['risk_score']:.2f}. "
+                f"Automated recommendation: {recommendation}."
+            ),
+        }
+
+    agent_reply = generate_agent_reply(intent, query)
+    return {
+        "path": "agent_reply",
+        "intent": intent,
+        "confidence": confidence,
+        "destination": "automated_it_queue",
+        "response": (
+            f"PRE-RESPONSE GENERATED:\n{agent_reply}\n"
+            "[Pre-response sent to DB for placeholder interpolation]"
+        ),
+    }
 
 
 # Backwards compatibility alias

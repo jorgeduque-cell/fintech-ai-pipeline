@@ -115,10 +115,15 @@ def placeholder_fidelity(generated, reference, vocabulary):
     #   - Reuse the given helpers instead of new regexes: the failure detectors use the
     #     same ones, so a placeholder counts the same in the metrics and in the detectors.
     #   - Return sets, not lists: the tests compare with ==.
-    raise NotImplementedError(
-        "Part D: implement placeholder_fidelity() in scripts/reply_base_model.py "
-        "(pytest tests/test_reply_generation.py -q)"
-    )
+    gen_braces, _ = extract_placeholders(generated)
+    ref_braces, _ = extract_placeholders(reference)
+    unknown = set(invented_placeholders(generated, vocabulary)) - ref_braces
+    return {
+        "matched": gen_braces & ref_braces,
+        "missing": ref_braces - gen_braces,
+        "extra": gen_braces - ref_braces - unknown,
+        "invented": unknown | set(bracket_placeholders(generated)),
+    }
 
 
 def placeholder_metrics(generated, references, vocabulary):
@@ -161,10 +166,17 @@ def placeholder_metrics(generated, references, vocabulary):
     # Take into account that:
     #   - Return exactly the four keys of the docstring: evaluate_model_replies and
     #     print_comparison read them by name.
-    raise NotImplementedError(
-        "Part D: implement placeholder_metrics() in scripts/reply_base_model.py "
-        "(pytest tests/test_reply_generation.py -q)"
-    )
+    results = [
+        placeholder_fidelity(g, r, vocabulary) for g, r in zip(generated, references)
+    ]
+    n_matched = sum(len(r["matched"]) for r in results)
+    n_reference = n_matched + sum(len(r["missing"]) for r in results)
+    return {
+        "placeholder_recall": float(n_matched / n_reference) if n_reference else 1.0,
+        "replies_with_missing": sum(1 for r in results if r["missing"]),
+        "replies_with_extra": sum(1 for r in results if r["extra"]),
+        "replies_with_invented": sum(1 for r in results if r["invented"]),
+    }
 
 
 def intent_similarity(generated, intents, reference_df):
@@ -216,10 +228,19 @@ def intent_similarity(generated, intents, reference_df):
     #   - Don't fit the vectorizer on the generated replies.
     #   - .max() of an empty similarity matrix raises; check same_intent.shape[0] first.
     #   - generated can hold None or numbers when a model fails; str() them.
-    raise NotImplementedError(
-        "Part D: implement intent_similarity() in scripts/reply_base_model.py "
-        "(pytest tests/test_reply_generation.py -q)"
-    )
+    vectorizer = TfidfVectorizer(max_features=10000, stop_words="english")
+    refs = vectorizer.fit_transform(reference_df["response"].astype(str))
+    gen = vectorizer.transform([str(g) for g in generated])
+    ref_intents = reference_df["intent"].to_numpy()
+
+    sims = []
+    for i, intent in enumerate(intents):
+        same_intent = refs[ref_intents == intent]
+        if same_intent.shape[0] == 0:
+            sims.append(0.0)
+        else:
+            sims.append(float(sk_cosine_similarity(gen[i], same_intent).max()))
+    return np.array(sims)
 
 
 # Chat prompt formatting
@@ -330,10 +351,8 @@ def reply_intent_accuracy(generated, intents, centroids):
     # Take into account that:
     #   - Use wrong_intent, not predict: it already treats a reply with no known words
     #     as a miss, which predict would silently assign to the first intent.
-    raise NotImplementedError(
-        "Part D: implement reply_intent_accuracy() in scripts/reply_base_model.py "
-        "(pytest tests/test_reply_generation.py -q)"
-    )
+    hits = [not centroids.wrong_intent(g, i) for g, i in zip(generated, intents)]
+    return float(np.mean(hits)) if hits else 0.0
 
 
 def evaluate_model_replies(generated, sample_df, vocabulary, reference_df, centroids):
@@ -396,10 +415,9 @@ def template_retrieval(train_df, sample_df):
     # Take into account that:
     #   - "First" means in train_df's row order, not a random one: the baseline must
     #     give the same replies every run.
-    raise NotImplementedError(
-        "Part D: implement template_retrieval() in scripts/reply_base_model.py "
-        "(pytest tests/test_reply_generation.py -q)"
-    )
+    first_reply = train_df.groupby("intent")["response"].first()
+    retrieved = [str(first_reply.get(intent, "")) for intent in sample_df["intent"]]
+    return retrieved, [str(r) for r in sample_df["response"]]
 
 
 # Comparison table

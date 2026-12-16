@@ -93,10 +93,13 @@ def prepare_datasets(train_df, val_df, label_encoder):
     #     column with the pandas index.
     #   - Use the same label_encoder for both splits, or label 3 in train and label 3
     #     in val would be different intents.
-    raise NotImplementedError(
-        "Part C: implement prepare_datasets() in scripts/triage_distilbert.py "
-        "(pytest tests/test_distilbert_triage.py -q)"
-    )
+    def _to_dataset(df: pd.DataFrame) -> Dataset:
+        df = df.copy()
+        df["label"] = label_encoder.transform(df["intent"])
+        df = df[["instruction", "label"]].rename(columns={"instruction": "text"})
+        return Dataset.from_pandas(df, preserve_index=False)
+
+    return _to_dataset(train_df), _to_dataset(val_df)
 
 
 def tokenize_function(examples, tokenizer):
@@ -147,10 +150,12 @@ def compute_hf_metrics(eval_pred):
     #   - The argmax goes over the last axis (the classes), not over the examples.
     #   - No softmax needed: it doesn't change which class has the highest score, and
     #     logits can be negative.
-    raise NotImplementedError(
-        "Part C: implement compute_hf_metrics() in scripts/triage_distilbert.py "
-        "(pytest tests/test_distilbert_triage.py -q)"
-    )
+    predictions, labels = eval_pred
+    preds = np.argmax(predictions, axis=-1)
+    return {
+        "accuracy": float(accuracy_score(labels, preds)),
+        "macro_f1": float(f1_score(labels, preds, average="macro", zero_division=0)),
+    }
 
 
 # Training
@@ -209,10 +214,53 @@ def train_distilbert(train_dataset, val_dataset, num_labels, label_encoder):
     #   - Save to exactly MODELS_DIR / "distilbert_triage": the router and
     #     evaluation/run.py load it from there.
     #   - fp16=True needs a GPU. On CPU it fails; set it to torch.cuda.is_available().
-    raise NotImplementedError(
-        "Part C: implement train_distilbert() in scripts/triage_distilbert.py "
-        "(needs a GPU; run it from the notebook)"
+    output_dir = str(MODELS_DIR / "distilbert_triage")
+
+    tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
+    model = AutoModelForSequenceClassification.from_pretrained(
+        MODEL_NAME, num_labels=num_labels
     )
+    model.config.id2label = {i: str(l) for i, l in enumerate(label_encoder.classes_)}
+    model.config.label2id = {l: i for i, l in model.config.id2label.items()}
+
+    train_tok = train_dataset.map(
+        lambda x: tokenize_function(x, tokenizer), batched=True
+    )
+    val_tok = val_dataset.map(lambda x: tokenize_function(x, tokenizer), batched=True)
+
+    args = TrainingArguments(
+        output_dir=output_dir,
+        num_train_epochs=NUM_EPOCHS,
+        per_device_train_batch_size=BATCH_SIZE,
+        per_device_eval_batch_size=BATCH_SIZE,
+        learning_rate=LEARNING_RATE,
+        eval_strategy="epoch",
+        save_strategy="epoch",
+        load_best_model_at_end=True,
+        metric_for_best_model="macro_f1",
+        greater_is_better=True,
+        save_total_limit=2,
+        seed=RANDOM_SEED,
+        fp16=torch.cuda.is_available(),
+        report_to="none",
+    )
+    trainer = Trainer(
+        model=model,
+        args=args,
+        train_dataset=train_tok,
+        eval_dataset=val_tok,
+        compute_metrics=compute_hf_metrics,
+        processing_class=tokenizer,
+    )
+
+    start = time.time()
+    trainer.train()
+    train_time = time.time() - start
+
+    trainer.save_model(output_dir)
+    tokenizer.save_pretrained(output_dir)
+    log.info(f"Trained DistilBERT in {train_time:.0f}s, saved to {output_dir}")
+    return trainer, tokenizer, trainer.model, train_time
 
 
 # Evaluation
@@ -314,7 +362,21 @@ def accuracy_by_confidence(confidences, is_correct, bins=CONFIDENCE_BINS):
     #   - The mean of an empty array warns and returns NaN; check mask.any() first and
     #     write float("nan") yourself.
     #   - The tests compare the bin labels as strings, brackets included.
-    raise NotImplementedError(
-        "Part C: implement accuracy_by_confidence() in scripts/triage_distilbert.py "
-        "(pytest tests/test_distilbert_triage.py -q)"
-    )
+    confidences = np.asarray(confidences)
+    is_correct = np.asarray(is_correct, dtype=bool)
+
+    rows = []
+    for k, (lo, hi) in enumerate(pairwise(bins)):
+        last = k == len(bins) - 2
+        below_hi = confidences <= hi if last else confidences < hi
+        mask = (confidences >= lo) & below_hi
+        rows.append(
+            {
+                "bin": f"[{lo:.2f}, {hi:.2f}" + ("]" if last else ")"),
+                "n": int(mask.sum()),
+                "accuracy": float(is_correct[mask].mean())
+                if mask.any()
+                else float("nan"),
+            }
+        )
+    return pd.DataFrame(rows)

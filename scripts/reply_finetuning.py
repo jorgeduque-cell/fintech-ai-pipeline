@@ -86,9 +86,21 @@ def prepare_training_data(train_df):
     #     the prompt in reply_base_model.py; a model trained on a different prompt
     #     sees text at inference that it never saw in training.
     #   - The roles are exactly "user" and "assistant": the chat template ignores others.
-    raise NotImplementedError(
-        "Part D: implement prepare_training_data() in scripts/reply_finetuning.py"
-    )
+    examples = []
+    for _, row in train_df.iterrows():
+        if pd.isna(row["response"]) or len(str(row["response"]).strip()) < 10:
+            continue
+        user_msg = format_chat_prompt(row["intent"], row["instruction"])
+        examples.append(
+            {
+                "messages": [
+                    {"role": "user", "content": user_msg},
+                    {"role": "assistant", "content": row["response"]},
+                ]
+            }
+        )
+    log.info(f"Prepared {len(examples)} training examples from {len(train_df)} rows")
+    return examples
 
 
 # LoRA fine-tuning
@@ -158,7 +170,64 @@ def finetune_qwen(training_data, output_dir, base_model=None, tokenizer=None):
     #     messages. True is for inference, where the model has to write it.
     #   - Save the tokenizer next to the adapter: the router loads both from output_dir.
     #   - The effective batch size is BATCH_SIZE * GRADIENT_ACCUMULATION.
-    raise NotImplementedError(
-        "Part D: implement finetune_qwen() in scripts/reply_finetuning.py "
-        "(needs a GPU; run it from the notebook)"
+    output_dir = str(output_dir)
+
+    if tokenizer is None:
+        tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL)
+    if tokenizer.pad_token is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    if base_model is None:
+        base_model = AutoModelForCausalLM.from_pretrained(
+            BASE_MODEL, torch_dtype=torch.float16, device_map="auto"
+        )
+    base_model.config.use_cache = False
+
+    lora_config = LoraConfig(
+        r=LORA_R,
+        lora_alpha=LORA_ALPHA,
+        lora_dropout=0.05,
+        target_modules=["q_proj", "v_proj"],
+        bias="none",
+        task_type=TaskType.CAUSAL_LM,
     )
+    model = get_peft_model(base_model, lora_config)
+    model.print_trainable_parameters()
+
+    dataset = Dataset.from_list(training_data)
+
+    def formatting_func(example):
+        return tokenizer.apply_chat_template(
+            example["messages"], tokenize=False, add_generation_prompt=False
+        )
+
+    sft_config = SFTConfig(
+        output_dir=output_dir,
+        num_train_epochs=NUM_EPOCHS,
+        per_device_train_batch_size=BATCH_SIZE,
+        gradient_accumulation_steps=GRADIENT_ACCUMULATION,
+        learning_rate=LEARNING_RATE,
+        fp16=torch.cuda.is_available(),
+        bf16=False,  # the T4 has no native bf16, and it can't be combined with fp16
+        logging_steps=25,
+        save_strategy="epoch",
+        save_total_limit=2,
+        seed=RANDOM_SEED,
+        max_length=MAX_SEQ_LENGTH,
+        report_to="none",
+    )
+    trainer = SFTTrainer(
+        model=model,
+        args=sft_config,
+        train_dataset=dataset,
+        processing_class=tokenizer,
+        formatting_func=formatting_func,
+    )
+
+    start = time.time()
+    trainer.train()
+    train_time = time.time() - start
+
+    model.save_pretrained(output_dir)
+    tokenizer.save_pretrained(output_dir)
+    log.info(f"Fine-tuned Qwen in {train_time:.0f}s, saved to {output_dir}")
+    return model, tokenizer, train_time
