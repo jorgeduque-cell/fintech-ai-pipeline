@@ -27,23 +27,9 @@ This project reads each message, classifies it into one of **26 intents**, and s
 
 ## How it works
 
-```mermaid
-flowchart LR
-    Q(["Customer message"]) --> D["DistilBERT<br/>intent + confidence"]
-    D --> R{"route()"}
-    R -->|"confidence < 0.40<br/>or asks for a person"| H["Human agent"]
-    R -->|"apply_for_loan"| C["PyTorch MLP<br/>default risk"]
-    R -->|"anything else"| L["Qwen2.5 + LoRA<br/>drafts a reply"]
-    C --> F["APPROVE or REJECT"]
-    L --> P["Reply with {{placeholders}}<br/>filled by the bank's backend"]
-
-    classDef human fill:#FF8A6B,stroke:#FF8A6B,color:#2B0F08
-    classDef credit fill:#F2C14E,stroke:#F2C14E,color:#2E2203
-    classDef reply fill:#6FD6B0,stroke:#6FD6B0,color:#06291E
-    class H human
-    class C,F credit
-    class L,P reply
-```
+<p align="center">
+  <img src="images/flow.png" alt="DistilBERT classifies each message. Below 0.40 confidence, or when the customer asks for a person, it goes to a human agent. Loan requests go to a PyTorch MLP that recommends approve or reject. Everything else goes to Qwen with LoRA, which drafts a reply whose placeholders the backend fills." width="100%">
+</p>
 
 Three decisions shape the design:
 
