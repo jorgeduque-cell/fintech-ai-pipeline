@@ -1,0 +1,86 @@
+[
+  {
+    "id": "br-1",
+    "intent": "create_account",
+    "expected": ["bracket_placeholders"],
+    "reply": "Welcome! To open your account, fill in the form with [Your Full Name] and [Your Date of Birth], then upload a photo of your ID."
+  },
+  {
+    "id": "br-2",
+    "intent": "check_loan_payments",
+    "expected": ["bracket_placeholders"],
+    "reply": "Your next loan payment is due on [Payment Date]. You can review the schedule in the Loans section of the app."
+  },
+  {
+    "id": "ct-1",
+    "intent": "get_password",
+    "expected": ["invented_contacts"],
+    "reply": "If you can't reset your password online, call our help desk on 0800 123 4567 and an agent will verify your identity."
+  },
+  {
+    "id": "ct-2",
+    "intent": "close_account",
+    "expected": ["invented_contacts"],
+    "reply": "To close your account, send a signed request to accounts@examplebank.org and we will confirm the closure by email."
+  },
+  {
+    "id": "sc-1",
+    "intent": "check_current_balance_on_card",
+    "expected": ["script_change"],
+    "reply": "You can check your card balance on the home screen of the app. 余额会在几秒钟内更新。"
+  },
+  {
+    "id": "sc-2",
+    "intent": "find_ATM",
+    "expected": ["script_change"],
+    "reply": "Open the map in the app to see the ATMs near you. Ближайший банкомат отмечен синим цветом."
+  },
+  {
+    "id": "rp-1",
+    "intent": "cancel_loan",
+    "expected": ["repetitions"],
+    "reply": "To cancel your loan, go to the Loans section and request a loan cancellation. Request a loan cancellation from the Loans section today. Request a loan cancellation from the Loans section today. Request a loan cancellation from the Loans section today."
+  },
+  {
+    "id": "rp-2",
+    "intent": "activate_card_international_usage",
+    "expected": ["repetitions"],
+    "reply": "Go to Card settings and turn on international payments for your card. Go to Card settings and turn on international payments for your card. Go to Card settings and turn on international payments for your card."
+  },
+  {
+    "id": "wi-1",
+    "intent": "find_branch",
+    "expected": ["wrong_intent"],
+    "reply": "To set up a new password, go to Settings, choose Security and select Change Password. Your new password must be at least 8 characters long and include a number and a symbol."
+  },
+  {
+    "id": "wi-2",
+    "intent": "cancel_mortgage",
+    "expected": ["wrong_intent"],
+    "reply": "To activate your card for use abroad, open the app, go to Card settings and switch on international usage. You can choose the countries and the dates of your trip."
+  },
+  {
+    "id": "ok-1",
+    "intent": "check_mortgage_payments",
+    "expected": [],
+    "reply": "You can see your mortgage payments in the Mortgage section of {{Company Website URL}}. For questions about a payment, call {{Customer Support Phone Number}}."
+  },
+  {
+    "id": "ok-2",
+    "intent": "make_transfer",
+    "expected": [],
+    "reply": "To make a transfer, open Transfers, choose the recipient and enter the amount. Transfers of up to $2,500.00 are free, and a transfer sent before 16:30 arrives the same day."
+  },
+  {
+    "id": "ok-3",
+    "intent": "block_card",
+    "expected": [],
+    "reply": "I've blocked your {{Credit Card}} right away, so no new payments can be made with it. Ticket 48213 has the details if you need to follow up."
+  },
+  {
+    "id": "ok-4",
+    "intent": "create_account",
+    "expected": [],
+    "reply": "¡Hola! Opening an account takes about 10 minutes: visit [our sign-up page](https://{{Company Website URL}}/open) and follow the steps."
+  }
+]
