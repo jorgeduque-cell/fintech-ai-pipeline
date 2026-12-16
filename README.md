@@ -1,53 +1,63 @@
+<p align="center">
+  <img src="images/cover.png" alt="Fintech AI Pipeline: each support message goes to a human agent, a credit model or a fine-tuned LLM" width="100%">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.11+-0C2624?logo=python&logoColor=white" alt="Python 3.11+">
+  <img src="https://img.shields.io/badge/PyTorch-MLP-0C2624?logo=pytorch&logoColor=FF8A6B" alt="PyTorch">
+  <img src="https://img.shields.io/badge/DistilBERT-fine--tuned-0C2624?logo=huggingface&logoColor=F2C14E" alt="DistilBERT">
+  <img src="https://img.shields.io/badge/Qwen2.5--0.5B-LoRA-0C2624?logo=huggingface&logoColor=F2C14E" alt="Qwen2.5 with LoRA">
+</p>
+
 # Fintech AI Pipeline
 
-An end-to-end, multi-stage AI system that automates, triages, and routes customer support tickets for a fintech / banking platform. It combines classical machine learning, deep learning, fine-tuned transformers, and parameter-efficient generative LLMs behind a rule-based routing layer.
+A bank gets thousands of support messages a day, and they don't all need the same thing. A question about activating a card can be answered automatically. A loan request needs a risk assessment. Someone asking for a person should get one.
 
-> **Start with [ASSIGNMENT.md](ASSIGNMENT.md).** It lists what you write in each part, the tests that accept it, and what you submit. This README describes the system you are building.
+This project reads each message, classifies it into one of **26 intents**, and sends it down one of three paths, each with the model that fits the job.
 
----
+| | Result on held-out test data |
+| :--- | :--- |
+| **Intent classification** | **99.8%** accuracy over 5,109 messages, at 0.4 ms per message on a T4 GPU |
+| **Credit decisions** | **67% lower** expected cost than approving every loan (0.346 vs. 1.064 per applicant) |
+| **Reply generation** | Qwen2.5 + LoRA: training in progress |
 
-## Table of Contents
-
-- [Overview](#overview)
-- [Architecture](#architecture)
-- [Dataset](#dataset)
-- [Pipeline Components](#pipeline-components)
-  - [Part A — Data Preparation & Splits](#part-a--data-preparation--splits)
-  - [Part B — Loan Risk Model](#part-b--loan-risk-model)
-  - [Part C — Intent Classification (DistilBERT)](#part-c--intent-classification-distilbert)
-  - [Part D — Customer Reply Generation (Qwen2.5 + LoRA)](#part-d--customer-reply-generation-qwen25--lora)
-  - [Part E — End-to-End AI Routing](#part-e--end-to-end-ai-routing)
-- [Evaluation Metrics](#evaluation-metrics)
-- [Results](#results)
-- [Evaluation](#evaluation)
-- [Getting Started](#getting-started)
+[How it works](#how-it-works) · [Results](#results) · [Run it](#getting-started) · [Dataset](#dataset) · [Components](#pipeline-components) · [Evaluation](#evaluation)
 
 ---
 
-## Overview
+## How it works
 
-Financial institutions handle tens of thousands of customer inquiries every day across mobile apps, web portals, and chat widgets. These range from routine self-service requests (checking a card balance, finding an ATM) to high-stakes, time-sensitive operations (reporting a stolen card, disputing a fraudulent transaction, applying for credit).
+```mermaid
+flowchart LR
+    Q(["Customer message"]) --> D["DistilBERT<br/>intent + confidence"]
+    D --> R{"route()"}
+    R -->|"confidence < 0.40<br/>or asks for a person"| H["Human agent"]
+    R -->|"apply_for_loan"| C["PyTorch MLP<br/>default risk"]
+    R -->|"anything else"| L["Qwen2.5 + LoRA<br/>drafts a reply"]
+    C --> F["APPROVE or REJECT"]
+    L --> P["Reply with {{placeholders}}<br/>filled by the bank's backend"]
 
-Instead of relying on a single monolithic model or a naive chatbot, this project implements a **defense-in-depth, hybrid AI strategy**:
+    classDef human fill:#FF8A6B,stroke:#FF8A6B,color:#2B0F08
+    classDef credit fill:#F2C14E,stroke:#F2C14E,color:#2E2203
+    classDef reply fill:#6FD6B0,stroke:#6FD6B0,color:#06291E
+    class H human
+    class C,F credit
+    class L,P reply
+```
 
-| Layer | Technology | Responsibility |
+Three decisions shape the design:
+
+- **When in doubt, ask a human.** Below 40% confidence a person reads the ticket. That check runs first, so a loan request the classifier is unsure about never reaches the credit model.
+- **The LLM never writes customer data.** It writes `{{Customer Support Phone Number}}`, and the bank's backend fills in the real value. Automatic detectors flag replies with made-up phone numbers, links or emails.
+- **Mistakes have a price.** Approving a loan that defaults costs 5 times as much as rejecting a good customer, so the approval threshold minimizes that cost instead of defaulting to 0.5.
+
+| Layer | Model | Code |
 | :--- | :--- | :--- |
-| Credit risk assessment | PyTorch MLP | Predict default probability and recommend APPROVE / REJECT with a cost-based threshold |
-| Intent classification | Fine-tuned `distilbert-base-uncased` | High-throughput, low-latency triage into 26 intents |
-| Response generation | `Qwen2.5-0.5B-Instruct` + LoRA (PEFT) | Draft templated support replies with safe placeholders |
-| Business routing | Rules in `routing_and_eval.py` | Confidence threshold, loan requests to the credit model, human-in-the-loop handoff |
-
----
-
-## Architecture
-
-![Fintech AI Pipeline architecture](images/architecture.png)
-
-1. **DistilBERT** classifies the customer query and extracts the intent and its confidence score.
-2. The **router** (`route()` in `routing_and_eval.py`) sends the ticket down one of three paths:
-   - **Confidence < 0.40 or explicit human request** → `customer_human_queue` → manual review by a human agent.
-   - **Intent `apply_for_loan`** → Credit Risk Model (PyTorch MLP) computes the default probability → `financial_queue` → automated APPROVE / REJECT recommendation.
-   - **Standard automated ticket** → Qwen2.5-0.5B generates a pre-response with placeholders → `automated_it_queue` → placeholders are interpolated from the secure database → final customer reply.
+| Intent classification | Fine-tuned `distilbert-base-uncased` | [`triage_distilbert.py`](scripts/triage_distilbert.py) |
+| Credit risk | PyTorch MLP on 19 features | [`credit_mlp.py`](scripts/credit_mlp.py) |
+| Reply generation | `Qwen2.5-0.5B-Instruct` + LoRA | [`reply_finetuning.py`](scripts/reply_finetuning.py) |
+| Reply checks | Regex rules and TF-IDF centroids | [`failure_checks.py`](scripts/failure_checks.py) |
+| Routing | Three ordered rules | [`routing_and_eval.py`](scripts/routing_and_eval.py) |
 
 ---
 
@@ -58,7 +68,7 @@ The pipeline is powered by a single file, `banking.csv` (**25,545 rows, 25 colum
 | Data slice | Size / coverage | Primary features | Target / function |
 | :--- | :--- | :--- | :--- |
 | Conversational support | 25,545 rows (100%) | `instruction`, `category`, `intent`, `response`, `tags` | Multi-class intent tagging & response generation |
-| Credit risk | 859 rows (loan subset) | 19 tabular features | `cr_default` (0 = Repaid, 1 = Default) |
+| Credit risk | 935 rows (loan subset) | 19 tabular features | `cr_default` (0 = Repaid, 1 = Default) |
 
 ### Conversational support data
 
@@ -93,7 +103,7 @@ The pipeline is powered by a single file, `banking.csv` (**25,545 rows, 25 colum
 
 ### Credit risk data
 
-Available only within the `apply_for_loan` intent (859 complete rows). Positive class rate for `cr_default` is approximately **19.1%**.
+Available only within the `apply_for_loan` intent (935 complete rows). Positive class rate for `cr_default` is approximately **19.4%**.
 
 | Feature | Description | Example |
 | :--- | :--- | :--- |
@@ -115,7 +125,7 @@ Available only within the `apply_for_loan` intent (859 complete rows). Positive 
 | `cr_revol_bal` | Revolving credit balance ($) | `$5,374.00` |
 | `cr_revol_util` | Revolving line utilization (%) | `59.4%` |
 | `cr_total_acc` | Total credit accounts on file | `17.0` |
-| **`cr_default`** | **Target** — 0 = Good, 1 = Default | `19.1%` positives |
+| **`cr_default`** | **Target** — 0 = Good, 1 = Default | `19.4%` positives |
 
 ---
 
@@ -190,24 +200,28 @@ Placeholder filling itself (the backend hydration) is out of scope: the project 
 
 ## Results
 
-Fill in this section with the numbers from your own run (the notebook writes them to `output/reports/`). They change slightly between trainings and hardware.
+Trained on a Colab T4 GPU. Every number is on test data the models never saw in training.
 
 | Model | Metric | Value |
 | :--- | :--- | :--- |
-| PyTorch MLP (`credit_test`) | ROC-AUC / F1 at threshold / expected cost per applicant | … / … / … (approving everyone: …) |
-| DistilBERT (`test.csv`) | Accuracy / Macro-F1 | … / … |
+| PyTorch MLP (`credit_test`, 188 applicants) | ROC-AUC / F1 at threshold / expected cost per applicant | 0.899 / 0.595 / 0.346 (approving everyone: 1.064) |
+| DistilBERT (`test.csv`, 5,109 messages) | Accuracy / Macro-F1 | 99.8% / 99.8% |
+
+**Credit model.** It catches 36 of the 40 defaults, and the price is rejecting 45 applicants who would have repaid. The threshold (0.383) was chosen on only 76 validation rows, so it is a noisy estimate.
+
+**Is the classifier's confidence meaningful?** Mostly yes: of the 5,100 predictions at 90% confidence or more, 99.9% are right, while of the 7 between 40% and 80% only one is. No test message fell below the 40% handoff threshold, so on this data the rule itself is untested.
 
 Reply generation, 52 stratified queries from `test.csv`:
 
 | Metric | Template | Base Qwen | Qwen + LoRA |
 | :--- | ---: | ---: | ---: |
-| TF-IDF similarity (mean) | | | |
-| Reply intent accuracy | | | |
-| Placeholder recall | | | |
-| Replies with invented placeholders | | | |
-| Replies answering another intent (detector) | | | |
+| TF-IDF similarity (mean) | 0.715 | _pending_ | _pending_ |
+| Reply intent accuracy | 100% | _pending_ | _pending_ |
+| Placeholder recall | 0.219 | _pending_ | _pending_ |
+| Replies with invented placeholders | 0/52 | _pending_ | _pending_ |
+| Replies answering another intent (detector) | 0/52 | _pending_ | _pending_ |
 
-**How to read it.** Write a short paragraph here: which comparison is fair and which one isn't, and what fine-tuning changed. The questions in the "Reading the comparison" cell of the notebook will guide you.
+**How to read it.** The template baseline is given the correct intent and copies a real training reply, so its 100% is not a fair target. It also gives everyone with the same intent the same answer, which none of these metrics notice. The comparison with Qwen will be added when training finishes.
 
 ---
 
@@ -273,12 +287,12 @@ Whether a reply is correct, complete or follows the bank's policies, and the qua
 ```bash
 # 1. Create and activate an environment
 python -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 
 # 2. Install dependencies
 pip install -r requirements.txt
 
-# 3. Generate the splits from data/banking.csv, once Part A is done
+# 3. Generate the splits from data/banking.csv
 #    (train/val/test.csv and credit_train/val/test.csv, all in data/)
 python scripts/data_preparation.py
 
@@ -292,3 +306,13 @@ pytest
 Training DistilBERT and the LoRA needs a GPU; the rest runs on CPU. Generating the Qwen replies on CPU takes about 20 seconds per query.
 
 Core libraries: `pandas`, `scikit-learn`, `torch`, `transformers`, `datasets`, `peft`.
+
+On Windows, set `PYTHONUTF8=1` before running the tests: some of them read UTF-8 files without saying so.
+
+The trained weights are not in this repository because of their size. Run the notebook to produce them in `output/models/`.
+
+---
+
+## About
+
+Built by [Jorge Duque](https://github.com/jorgeduque-cell) as a course sprint project. The brief, dataset, tests and code skeleton came from the course ([ASSIGNMENT.md](ASSIGNMENT.md)). The work here is the data preparation, the models, the failure detectors, the metrics and the router, developed with help from Claude Code.
