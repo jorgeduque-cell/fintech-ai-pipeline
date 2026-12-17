@@ -1,0 +1,64 @@
+{
+  "total_queries": 7,
+  "confidence_threshold": 0.4,
+  "path_distribution": {
+    "human_handoff": 1,
+    "credit_evaluation": 2,
+    "agent_reply": 4
+  },
+  "sample_queries": [
+    {
+      "path": "credit_evaluation",
+      "intent": "apply_for_loan",
+      "confidence": 0.9985658526420593,
+      "destination": "financial_queue",
+      "loan_amount": 3875.0,
+      "risk_score": 0.2952829897403717,
+      "response": "Applicant score: 0.30. Automated recommendation: APPROVE."
+    },
+    {
+      "path": "credit_evaluation",
+      "intent": "apply_for_loan",
+      "confidence": 0.9985398054122925,
+      "destination": "financial_queue",
+      "loan_amount": 7800.0,
+      "risk_score": 0.4786168336868286,
+      "response": "Applicant score: 0.48. Automated recommendation: REJECT (Manual Review Required)."
+    },
+    {
+      "path": "agent_reply",
+      "intent": "create_account",
+      "confidence": 0.9982897639274597,
+      "destination": "automated_it_queue",
+      "response": "PRE-RESPONSE GENERATED:\nI genuinely apologize for any frustration you may have experienced while trying to create an online account. I'm here to assist you with that process. Here's what you need to do:\n\n1. Visit our website at {{Company Website URL}}.\n2. Look for the \"Sign Up\" or \"Create Account\" button on the homepage.\n3. Click on it and you'll be directed to the registration page.\n4. Fill in the required information such as your name, email address, and password.\n5. Make sure to review and accept the terms and conditions if prompted.\n6. Once you've completed all the necessary steps, click on the \"Submit\" or \"Create Account\" button.\n\nIf you encounter any difficulties during the registration process or have any questions, please don't hesitate to reach out to our customer support team at {{Customer Support Phone Number}} or through the Live Chat on our website. We're available {{Customer Support Working Hours}} to provide further assistance.\n[Pre-response sent to DB for placeholder interpolation]"
+    },
+    {
+      "path": "human_handoff",
+      "intent": "human_agent",
+      "confidence": 0.9983685612678528,
+      "destination": "customer_human_queue",
+      "response": "[Ticket added to Customer Service queue for manual review. Reason: Intent is 'human_agent'.]"
+    },
+    {
+      "path": "agent_reply",
+      "intent": "check_card_annual_fee",
+      "confidence": 0.9986591339111328,
+      "destination": "automated_it_queue",
+      "response": "PRE-RESPONSE GENERATED:\nI'm sorry to hear that you're having trouble finding your card's annual fee. I'll be glad to assist you with that. To check your card's annual fee, please follow these steps:\n\n1. Log in to your online banking account or mobile app.\n2. Navigate to the \"Account Summary\" or \"Card Details\" section.\n3. Look for the specific card you want to check the annual fee for.\n4. Click on the card details or information.\n5. You should see a section labeled \"Fees and Charges\" or something similar.\n6. Within this section, you will find the annual fee associated with your card.\n\nIf you encounter any difficulties or have further questions, feel free to let me know. I'm here to help!\n[Pre-response sent to DB for placeholder interpolation]"
+    },
+    {
+      "path": "agent_reply",
+      "intent": "activate_card_international_usage",
+      "confidence": 0.998542308807373,
+      "destination": "automated_it_queue",
+      "response": "PRE-RESPONSE GENERATED:\nI can help you with that! Activating your {{Credit Card}} for international usage is essential to ensure smooth transactions while traveling abroad. Here's what you need to do:\n\n1. Contact our customer service team at {{Customer Support Phone Number}} or visit our website at {{Company Website URL}}.\n2. Inform them about your intention to use your card internationally and provide any necessary details, such as your card number, expiration date, and CVV code.\n3. They will guide you through the activation process and may ask you to verify your identity before allowing you to make purchases.\n4. Once activated, your {{Credit Card}} should be ready to use for international transactions.\n\nIf you have any further questions or encounter any issues during the activation process, feel free to reach out to us. We're here to assist you every step of the way!\n[Pre-response sent to DB for placeholder interpolation]"
+    },
+    {
+      "path": "agent_reply",
+      "intent": "block_card",
+      "confidence": 0.9988275170326233,
+      "destination": "automated_it_queue",
+      "response": "PRE-RESPONSE GENERATED:\nI'm here to assist you with blocking your {{Credit Card}}. To ensure the security of your account and prevent any unauthorized transactions, please follow these steps:\n\n1. Contact our {{24/7 Customer Support}} immediately at {{Customer Support Phone Number}} or through the Live Chat on our website at {{Company Website URL}}. They will guide you through the process of blocking your card.\n\n2. Provide them with the necessary information such as your {{Card Number}}, {{Name on Card}}, and any other details they may require to verify your identity.\n\n3. Once your card is blocked, they will initiate the necessary actions to secure your account and prevent any further fraudulent activity.\n\nIf you have any further questions or concerns, feel free to let me know. I'm here to help!\n[Pre-response sent to DB for placeholder interpolation]"
+    }
+  ]
+}

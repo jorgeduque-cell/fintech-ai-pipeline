@@ -1,0 +1,31 @@
+{
+  "bracket_placeholders": [],
+  "invented_contacts": [],
+  "script_change": [],
+  "repetitions": [],
+  "invented_placeholders": [],
+  "wrong_intent": [
+    {
+      "index": 45,
+      "intent": "human_agent",
+      "evidence": [
+        {
+          "predicted": "customer_service",
+          "margin": 0.1144
+        }
+      ],
+      "reply": "I'm here to assist you with that! I understand that sometimes it can be challenging to connect with our dedicated customer service team directly. However, we have several options available to help you with your concerns or questions.\n\nTo reach our customer service representatives, you have a few options:\n\n1. Phone Support: You can contact our customer service hotline at {{Customer Service Phone Number}}. Our agents will be happy to assist you over the phone and provide you with the best possible assistance.\n\n2. Live Chat: If you prefer a more interactive experience, you can visit our website at {{Company Website URL}} and look for the \"Live Chat\" option. Our chatbot will be ready to answer any questions or address your concerns in real-time.\n\n3. Email Support: Another convenient way to get in touch with us is through our email support. You can send your inquiry or concern to our email address at {{Email Address}}. Our team will respond promptly and provide you with the necessary information.\n\n4. Social Media: If you're looking for additional resources or support on social media platforms like Twitter or Facebook, you can follow our official accounts. Our community of users has gathered valuable insights and advice from their followers, making them an excellent resource for your inquiries.\n\nPlease let me know if there's anything else I can assist you with!"
+    },
+    {
+      "index": 44,
+      "intent": "human_agent",
+      "evidence": [
+        {
+          "predicted": "customer_service",
+          "margin": 0.1072
+        }
+      ],
+      "reply": "I'm here to assist you in connecting with someone who can help you. To reach our customer service team, please follow these steps:\n\n1. Visit our website at {{Company Website URL}}.\n2. Look for the \"Contact Us\" or \"Support\" section on the homepage.\n3. Click on that section and you'll be directed to our contact information page.\n4. Fill out the required details, such as your name, email address, and any other necessary information.\n5. Our dedicated customer service representatives will get back to you shortly.\n\nIf you have any further questions or need assistance with anything else, feel free to let me know. I'm here to make sure you have a smooth conversation!"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "n_examples": 18392,
+  "template": {
+    "mean_similarity": 0.7145973862885934,
+    "median_similarity": 0.7313845625063025,
+    "reply_intent_accuracy": 1.0,
+    "placeholder_recall": 0.21875,
+    "replies_with_missing": 24,
+    "replies_with_extra": 28,
+    "replies_with_invented": 0,
+    "total_samples": 52
+  },
+  "base_model": {
+    "mean_similarity": 0.4079796629289606,
+    "median_similarity": 0.40698300908924046,
+    "reply_intent_accuracy": 0.7115384615384616,
+    "placeholder_recall": 0.0,
+    "replies_with_missing": 29,
+    "replies_with_extra": 0,
+    "replies_with_invented": 10,
+    "total_samples": 52
+  },
+  "finetuned_model": {
+    "mean_similarity": 0.7095104887169676,
+    "median_similarity": 0.6959287099005544,
+    "reply_intent_accuracy": 0.9615384615384616,
+    "placeholder_recall": 0.390625,
+    "replies_with_missing": 19,
+    "replies_with_extra": 36,
+    "replies_with_invented": 0,
+    "total_samples": 52
+  }
+}

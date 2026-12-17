@@ -1,0 +1,73 @@
+{
+  "started_at": "2026-12-16T22:13:36.489975+00:00",
+  "device": "cuda:0",
+  "torch_version": "2.14.1+cu130",
+  "threads": 4,
+  "queries": "/content/drive/MyDrive/sp2/evaluation/queries.json",
+  "max_new_tokens": 512,
+  "submission": "/content/drive/MyDrive/sp2",
+  "decoding": "greedy",
+  "model_directory": "/content/drive/MyDrive/sp2/output/models",
+  "model_files": {
+    ".gitkeep": {
+      "size": 0,
+      "mtime_ns": 1796173656000000000
+    },
+    "credit_mlp.pt": {
+      "size": 46649,
+      "mtime_ns": 1797452908000000000
+    },
+    "credit_mlp_scaler.joblib": {
+      "size": 1055,
+      "mtime_ns": 1797452908000000000
+    },
+    "credit_mlp.json": {
+      "size": 519,
+      "mtime_ns": 1797452908000000000
+    },
+    "distilbert_triage/config.json": {
+      "size": 2208,
+      "mtime_ns": 1797453185000000000
+    },
+    "distilbert_triage/model.safetensors": {
+      "size": 267906392,
+      "mtime_ns": 1797453186000000000
+    },
+    "distilbert_triage/tokenizer_config.json": {
+      "size": 351,
+      "mtime_ns": 1797453187000000000
+    },
+    "distilbert_triage/tokenizer.json": {
+      "size": 711661,
+      "mtime_ns": 1797453187000000000
+    },
+    "distilbert_triage/training_args.bin": {
+      "size": 5329,
+      "mtime_ns": 1797453187000000000
+    },
+    "qwen_lora/README.md": {
+      "size": 1565,
+      "mtime_ns": 1797458691000000000
+    },
+    "qwen_lora/adapter_model.safetensors": {
+      "size": 4338000,
+      "mtime_ns": 1797458692000000000
+    },
+    "qwen_lora/adapter_config.json": {
+      "size": 1129,
+      "mtime_ns": 1797458692000000000
+    },
+    "qwen_lora/chat_template.jinja": {
+      "size": 2507,
+      "mtime_ns": 1797458692000000000
+    },
+    "qwen_lora/tokenizer_config.json": {
+      "size": 694,
+      "mtime_ns": 1797458692000000000
+    },
+    "qwen_lora/tokenizer.json": {
+      "size": 11421892,
+      "mtime_ns": 1797458692000000000
+    }
+  }
+}

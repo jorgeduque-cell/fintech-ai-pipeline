@@ -19,7 +19,8 @@ This project reads each message, classifies it into one of **26 intents**, and s
 | :--- | :--- |
 | **Intent classification** | **99.8%** accuracy over 5,109 messages, at 0.4 ms per message on a T4 GPU |
 | **Credit decisions** | **67% lower** expected cost than approving every loan (0.346 vs. 1.064 per applicant) |
-| **Reply generation** | Qwen2.5 + LoRA: training in progress |
+| **Reply generation** | LoRA lifts replies on the right intent from **71% to 96%**, training only 0.22% of Qwen's weights |
+| **Full pipeline** | **52 of 52** new queries answered without errors, **96%** routed to the right place |
 
 [How it works](#how-it-works) · [Results](#results) · [Run it](#getting-started) · [Dataset](#dataset) · [Components](#pipeline-components) · [Evaluation](#evaluation)
 
@@ -197,17 +198,55 @@ Trained on a Colab T4 GPU. Every number is on test data the models never saw in 
 
 **Is the classifier's confidence meaningful?** Mostly yes: of the 5,100 predictions at 90% confidence or more, 99.9% are right, while of the 7 between 40% and 80% only one is. No test message fell below the 40% handoff threshold, so on this data the rule itself is untested.
 
-Reply generation, 52 stratified queries from `test.csv`:
+### Reply generation: before and after LoRA
+
+<p align="center">
+  <img src="images/results.png" alt="Bar chart. Similarity to the real reply: template 0.71, base Qwen 0.41, Qwen with LoRA 0.71. Reply intent accuracy: 100%, 71%, 96%. Placeholder recall: 22%, 0%, 39%. Detector failures from base to LoRA: answers another intent 15 to 2, bracket placeholders 10 to 0, invented contacts 1 to 0, loops or alphabet switch 0 to 0." width="100%">
+</p>
+
+LoRA trained 1.08M of Qwen's 495M weights (0.22%) for 3 epochs on 18,392 replies: 3,450 steps, 85 minutes on a T4, training loss from 1.51 to 0.51. All three systems answered the same 52 stratified queries from `test.csv`:
 
 | Metric | Template | Base Qwen | Qwen + LoRA |
 | :--- | ---: | ---: | ---: |
-| TF-IDF similarity (mean) | 0.715 | _pending_ | _pending_ |
-| Reply intent accuracy | 100% | _pending_ | _pending_ |
-| Placeholder recall | 0.219 | _pending_ | _pending_ |
-| Replies with invented placeholders | 0/52 | _pending_ | _pending_ |
-| Replies answering another intent (detector) | 0/52 | _pending_ | _pending_ |
+| TF-IDF similarity (mean / median) | 0.715 / 0.731 | 0.408 / 0.407 | **0.710 / 0.696** |
+| Reply intent accuracy | 100% | 71.2% | **96.2%** |
+| Placeholder recall | 0.219 | 0.000 | **0.391** |
+| Replies missing a reference placeholder | 24/52 | 29/52 | 19/52 |
+| Replies with a placeholder the reference lacks | 28/52 | 0/52 | 36/52 |
+| Replies with placeholders the backend can't fill | 0/52 | 10/52 | **0/52** |
+| Replies answering another intent (detector) | 0/52 | 15/52 | **2/52** |
 
-**How to read it.** The template baseline is given the correct intent and copies a real training reply, so its 100% is not a fair target. It also gives everyone with the same intent the same answer, which none of these metrics notice. The comparison with Qwen will be added when training finishes.
+**How to read it.**
+- **The base model knows English, not this bank.** It never writes a `{{placeholder}}` (recall 0), it writes 10 `[Your Bank Name]`-style brackets that would reach the customer as they are, and 15 of its replies drift to another topic.
+- **LoRA learned the house style.** Its replies are as close to the real ones as copying a real reply (0.710 vs. 0.715), and it keeps more of the expected placeholders than the template does.
+- **The template is a reference, not a rival.** It is given the correct intent and copies a real training reply, so its 100% is not a fair target. It also gives everyone with the same intent the same answer, which none of these metrics notice.
+- **"Extra" placeholders are not errors.** LoRA adds placeholders the reference lacks in 36 replies, but all of them exist in the training replies, so the backend can fill them. In the dataset the same question gets replies with different placeholders.
+- **The 2 remaining misses** are both `human_agent` replies that read like `customer_service` (margins 0.11 and 0.10): the two intents share most of their words.
+
+### The full pipeline on unseen queries
+
+[`evaluation/run.py`](evaluation/run.py) ran DistilBERT → router → MLP or Qwen + LoRA on the 52 evaluation queries, written for this project and absent from `banking.csv`, on a T4 GPU. Results are in [`evaluation/results.jsonl`](evaluation/results.jsonl).
+
+| Criterion | Result | Minimum |
+| :--- | ---: | ---: |
+| Intent accuracy | 80.8% (42/52) | 75% |
+| Intent macro-F1 | 79.7% | 70% |
+| Intents recognized (at least one of two queries right) | 96.2% (25/26) | 85% |
+| Routing accuracy | 96.2% (50/52) | 85% |
+| Runs with a valid output and no error | 100% | 100% |
+| Non-empty responses | 100% | 100% |
+| Agent replies with no structural failure | 97.9% (47/48) | 90% |
+| Agent replies that answer the intent Qwen was given | 85.4% (41/48) | 85% |
+| Loan requests handled by the credit rules | 2/2 | 100% |
+
+These are self-checked: the evaluation file has no answer key, so the expected intents were labelled by hand. The official grader may differ slightly.
+
+**What it shows.**
+- **New wording is harder than the test split.** Accuracy falls from 99.8% on `test.csv` to 80.8%, because `banking.csv` repeats a few phrasings per intent and the evaluation queries don't. `get_password` is the one intent never recognized: both "I forgot my password" queries became `set_up_password`.
+- **One mistake is confident.** "Please transfer me to a human agent" was read as `make_transfer` with 95% confidence, so the customer got a bot reply. The 0.40 threshold can't catch an error the model is sure of.
+- **The handoff rule worked once.** An inactive-card question scored 0.30 and went to a person instead of getting a wrong answer.
+- **The loan rules hold.** $45,000 went to manual review for being above the $40,000 limit, and $12,000 was scored (0.34) and approved.
+- **Qwen answers the query, not the label.** Six of the seven "wrong intent" replies come after DistilBERT picked the wrong intent, and Qwen replied to what the customer actually asked. The criterion counts that as a miss, which is why it sits just above its minimum.
 
 ---
 

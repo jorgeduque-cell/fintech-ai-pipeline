@@ -1,0 +1,11 @@
+{
+  "model": "PyTorch MLP",
+  "auc_roc": 0.8993243243243244,
+  "avg_precision": 0.7622360934860734,
+  "threshold": 0.383292019367218,
+  "f1_at_threshold": 0.5950413223140496,
+  "expected_cost": 0.34574468085106386,
+  "expected_cost_approve_all": 1.0638297872340425,
+  "rejection_rate": 0.4308510638297872,
+  "train_time_s": 13.585688352584839
+}

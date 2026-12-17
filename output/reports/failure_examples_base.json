@@ -1,0 +1,118 @@
+{
+  "bracket_placeholders": [
+    {
+      "index": 16,
+      "intent": "cancel_transfer",
+      "evidence": [
+        "[contact number]",
+        "[support email]"
+      ],
+      "reply": "Hello! Thank you for reaching out to us about your transfer. To help resolve this issue, we recommend that you follow these steps:\n\n1. **Review Your Transfer**: Ensure that there were no errors in your transaction history or any issues with the funds being transferred.\n\n2. **Contact Our Support Team**: If you believe there was an error and need assistance, please contact our support team at [support email] or [contact number]. They will be able to guide you through the process of cancelling the transfer.\n\n3. **Check Your Account Balance**: Verify that your account balance is sufficient before attempting to cancel the transfer. If necessary, you can request additional funds from your bank.\n\n4. **Follow Up**: Once you have resolved the issue, please provide us with all relevant information so we can assist you further.\n\nWe appreciate your prompt attention to this matter. If you have any other questions or concerns, feel free to reach out again."
+    },
+    {
+      "index": 30,
+      "intent": "close_account",
+      "evidence": [
+        "[Your Support Email]",
+        "[Your Support Phone Number]"
+      ],
+      "reply": "Hello! I'm sorry to hear that you're facing this situation. We understand how frustrating closing an account can be, and we want to help you through this process.\n\nTo proceed with closing your account, please follow these steps:\n\n1. **Contact Your Bank**: The first step should be to contact your bank directly. They will provide you with the necessary information about your account, including the type of account (checking, savings, etc.), the balance, and any other relevant details.\n\n2. **Review Account Details**: Once you've received the account details from your bank, review them carefully. Look for any important information such as the account number or the date of opening.\n\n3. **Close the Account**: If you find the correct account details, you can then proceed to close the account. This typically involves logging into your bank’s website or app, navigating to the section related to accounts, and selecting the option to close your account.\n\n4. **Notify Your Financial Institution**: After closing your account, make sure to notify your financial institution as soon as possible. Provide them with all the necessary information so they can handle the closure properly.\n\n5. **Follow Up**: It might be helpful to schedule a follow-up call with your financial institution to ensure everything is in order and to address any questions or concerns you may have.\n\nIf you need further assistance or have any specific questions during this process, feel free to reach out to our customer support team at [Your Support Email] or [Your Support Phone Number]. We're here to assist you effectively.\n\nThank you for choosing Alibaba Cloud for your financial needs. We hope you find our service satisfactory."
+    },
+    {
+      "index": 32,
+      "intent": "create_account",
+      "evidence": [
+        "[Fintech Company]",
+        "[Your Name]"
+      ],
+      "reply": "Hello! I'm sorry to hear that you're having trouble creating an account with our platform. We understand that this might be confusing and frustrating at first. Here’s what we can do:\n\n1. **Check Your Email**: Ensure that your email address has been correctly set up in the system. If not, please check your inbox and make sure there are no typos or errors.\n\n2. **Reset Password**: If you've forgotten your password, you can reset it by following these steps:\n   - Go to the login page of your account.\n   - Click on \"Forgot Password\" or \"Reset Password.\"\n   - Follow the prompts to reset your password.\n\n3. **Create Account**: Once you’ve successfully logged into your account, go back to the main dashboard where you can start creating your profile. Fill out the necessary details such as name, contact information, and any other relevant details.\n\n4. **Follow Instructions**: Make sure to read through all the instructions carefully before proceeding. This includes filling out required fields, verifying your identity, and ensuring everything is correct.\n\nIf you need further assistance or have any questions about how to proceed, feel free to ask. We’re here to help!\n\nBest regards,\n[Your Name]  \n[Fintech Company]"
+    },
+    {
+      "index": 3,
+      "intent": "activate_card_international_usage",
+      "evidence": [
+        "[Your Name]"
+      ],
+      "reply": "Hello! Thank you for reaching out with your request to activate an Amex for international usage. We're here to assist you in this process.\n\nTo begin, we need to gather some essential information from you:\n\n1. **Card Number**: Please provide us with the card number of the Amex you wish to activate internationally. This will be used as part of the activation process.\n\n2. **Expiration Date**: The expiration date of the card should also be provided. If you don't have this information, please let us know and we can help you find it.\n\n3. **International Usage Details**: Are there any specific requirements or restrictions related to international use? For example, does the card require a visa or other types of travel documents?\n\nOnce we have all these details, we'll proceed with activating the Amex through our secure platform. Our team will guide you through the necessary steps and ensure that everything is set up correctly before proceeding.\n\nIf you have any questions or need further assistance during this process, feel free to reach out. We're here to help!\n\nBest regards,\n[Your Name]  \nFintech Support Agent"
+    },
+    {
+      "index": 13,
+      "intent": "cancel_loan",
+      "evidence": [
+        "[Your Name]"
+      ],
+      "reply": "Hello! I'm sorry to hear that you're having trouble with your loan. We understand how frustrating this can be when things don't go as planned. Here’s what we can do:\n\n1. **Review Your Loan**: First, let's review your loan details to ensure everything is correct and there aren’t any errors in your account information.\n\n2. **Contact Customer Service**: If there are any issues or if you need assistance with something specific, please reach out to our customer service team. They will be able to guide you through the process of cancelling your loan.\n\n3. **Check Your Account Balance**: Make sure you have enough funds in your account before attempting to cancel your loan. Sometimes, even small amounts can affect your credit score.\n\n4. **Follow Up**: Once you've resolved any issues, make sure to follow up with us to confirm that your loan has been successfully cancelled.\n\nWe want to make sure you’re on top of your financial situation and that all aspects of your loan are handled correctly. Please feel free to contact us again if you need further assistance. Thank you for choosing Alibaba Cloud for your financial needs!\n\nBest regards,\n[Your Name]  \nFintech Support Agent"
+    }
+  ],
+  "invented_contacts": [
+    {
+      "index": 19,
+      "intent": "check_card_annual_fee",
+      "evidence": [
+        "CreditCards.com",
+        "AnnualCreditCardClaims.org"
+      ],
+      "reply": "Hello! I'm here to help you with your inquiry regarding credit card annual fees. To provide you with accurate and up-to-date information, I recommend visiting the official website of your specific credit card issuer or contacting their customer service directly. They should be able to offer detailed details on any annual fee structures they may have in place.\n\nAdditionally, you might want to explore financial websites that specialize in credit card information, such as CreditCards.com or AnnualCreditCardClaims.org, which often provide comprehensive reports on annual fees and other charges associated with your cards.\n\nIf you're looking for more personalized advice, feel free to ask about any particular aspects of your credit card account or if there are any questions related to annual fees or other financial matters. I'll do my best to assist you further based on the information available to me."
+    }
+  ],
+  "script_change": [],
+  "repetitions": [],
+  "invented_placeholders": [],
+  "wrong_intent": [
+    {
+      "index": 4,
+      "intent": "apply_for_loan",
+      "evidence": [
+        {
+          "predicted": "cancel_loan",
+          "margin": 0.1672
+        }
+      ],
+      "reply": "Hello! Thank you for reaching out with your loan application. To ensure we can provide the best possible service, could you please provide me with some additional information about yourself and your current financial situation? This will help us understand more accurately how we can assist you better."
+    },
+    {
+      "index": 5,
+      "intent": "apply_for_loan",
+      "evidence": [
+        {
+          "predicted": "apply_for_mortgage",
+          "margin": 0.1597
+        }
+      ],
+      "reply": "Hello! Thank you for reaching out. We're here to assist you with your financial needs. Could you provide me with some additional details so we can better understand what you need? For example:\n\n- Are you looking to borrow money specifically for an investment or business?\n- Do you have any specific goals in mind (e.g., education, home improvement)?\n- Have you already made a down payment on the property?\n\nOnce I have this information, I'll be able to help you determine if a loan application is appropriate and guide you through the process. Please let me know how I can assist further."
+    },
+    {
+      "index": 32,
+      "intent": "create_account",
+      "evidence": [
+        {
+          "predicted": "get_password",
+          "margin": 0.1131
+        }
+      ],
+      "reply": "Hello! I'm sorry to hear that you're having trouble creating an account with our platform. We understand that this might be confusing and frustrating at first. Here’s what we can do:\n\n1. **Check Your Email**: Ensure that your email address has been correctly set up in the system. If not, please check your inbox and make sure there are no typos or errors.\n\n2. **Reset Password**: If you've forgotten your password, you can reset it by following these steps:\n   - Go to the login page of your account.\n   - Click on \"Forgot Password\" or \"Reset Password.\"\n   - Follow the prompts to reset your password.\n\n3. **Create Account**: Once you’ve successfully logged into your account, go back to the main dashboard where you can start creating your profile. Fill out the necessary details such as name, contact information, and any other relevant details.\n\n4. **Follow Instructions**: Make sure to read through all the instructions carefully before proceeding. This includes filling out required fields, verifying your identity, and ensuring everything is correct.\n\nIf you need further assistance or have any questions about how to proceed, feel free to ask. We’re here to help!\n\nBest regards,\n[Your Name]  \n[Fintech Company]"
+    },
+    {
+      "index": 43,
+      "intent": "get_password",
+      "evidence": [
+        {
+          "predicted": "customer_service",
+          "margin": 0.1047
+        }
+      ],
+      "reply": "Hello! Thank you for reaching out to us. We're here to assist you with any questions or concerns you may have regarding your account or login details. To provide you with the most accurate and helpful information possible, could you please let me know which platform or service you're using? This will help us narrow down our search and ensure we find the right resources for you. If you're not sure about the specific service you're looking for, feel free to ask more detailed questions. We'd be happy to guide you through the process if needed."
+    },
+    {
+      "index": 26,
+      "intent": "check_mortgage_payments",
+      "evidence": [
+        {
+          "predicted": "cancel_loan",
+          "margin": 0.0868
+        }
+      ],
+      "reply": "Hello! I'm sorry to hear that you're facing this challenge. To help you better understand your situation and provide the most accurate information possible, could you please share some details about yourself? For example:\n\n- Your name?\n- The type of loan (e.g., home equity loan, personal mortgage)?\n- Any other relevant financial information such as your income or any recent changes in your finances?\n\nThis will allow me to tailor our assistance more effectively and ensure we can address your specific needs with precision. If you need further assistance or if there's anything else I can assist you with, feel free to let me know."
+    }
+  ]
+}

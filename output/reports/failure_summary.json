@@ -1,0 +1,26 @@
+{
+  "template": {
+    "bracket_placeholders": 0,
+    "invented_contacts": 0,
+    "script_change": 0,
+    "repetitions": 0,
+    "invented_placeholders": 0,
+    "wrong_intent": 0
+  },
+  "base": {
+    "bracket_placeholders": 10,
+    "invented_contacts": 1,
+    "script_change": 0,
+    "repetitions": 0,
+    "invented_placeholders": 0,
+    "wrong_intent": 15
+  },
+  "finetuned": {
+    "bracket_placeholders": 0,
+    "invented_contacts": 0,
+    "script_change": 0,
+    "repetitions": 0,
+    "invented_placeholders": 0,
+    "wrong_intent": 2
+  }
+}
